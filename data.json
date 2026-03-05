@@ -1,0 +1,14 @@
+{
+  "universities": [
+    {
+      "name": "Brighton University",
+      "baseName": "Brighton University",
+      "key": "brighton-university",
+      "reports": 40,
+      "short": "BR",
+      "logoClass": "logo-green"
+    }
+  ],
+  "nameOverrides": {},
+  "reportsData": {}
+}

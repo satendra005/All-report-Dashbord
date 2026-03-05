@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reports</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .reports-main { padding: 22px; }
+    .back-button { border: 1px solid #c3d8f6; background: #fff; color: #225a99; padding: 8px 12px; border-radius: 8px; text-decoration: none; display: inline-block; font-size: 14px; margin-bottom: 10px; }
+    .reports-title { margin: 0 0 12px; font-size: 34px; color: #202937; }
+
+    .panel { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+    .controls { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .control-group { display: flex; flex-direction: column; gap: 6px; }
+    .control-group label { font-size: 13px; color: #41516d; font-weight: 600; }
+    .text-input, .text-area, .filter-select, .search-input {
+      width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 14px; font-family: inherit; color: #1e2430; background: #fff;
+    }
+    .text-area { min-height: 95px; resize: vertical; }
+    .control-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .add-btn, .update-btn, .page-btn { border: 1px solid #c3d8f6; background: #fff; color: #225a99; padding: 8px 12px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+    .update-btn { border-color: #b9d7c6; background: #f4fbf7; color: #1f6a45; }
+    .add-btn:disabled, .update-btn:disabled, .page-btn:disabled { opacity: .55; cursor: not-allowed; background: #f7f9fc; }
+    .count-chip { border: 1px solid #cbe0ff; background: #edf6ff; color: #174a87; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; }
+    .edit-state { font-size: 13px; color: #40604f; background: #eef8f2; border: 1px solid #cfe8d8; border-radius: 999px; padding: 6px 10px; display: none; }
+
+    .reports-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .report-card { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 170px; }
+    .report-top { display: flex; justify-content: space-between; align-items: center; }
+    .report-id { font-size: 13px; color: #1f2d45; font-weight: 700; }
+    .report-date { font-size: 12px; color: #6a7486; }
+    .report-university { margin: 0; font-size: 15px; color: #23324a; font-weight: 700; }
+    .report-url { margin: 0; font-size: 13px; color: #2c3c57; word-break: break-word; }
+    .report-url a, .report-link { color: #0f5fb8; text-decoration: none; word-break: break-all; }
+    .report-url a:hover, .report-link:hover { text-decoration: underline; }
+    .type-pill { display: inline-block; width: fit-content; padding: 5px 10px; border-radius: 999px; border: 1px solid #cbe0ff; background: #edf6ff; color: #174a87; font-size: 12px; font-weight: 600; }
+    .report-actions { margin-top: auto; display: flex; justify-content: space-between; align-items: center; }
+    .edit-btn, .remove-btn {
+      width: 28px; height: 28px; border: 1px solid #d7d8ea; background: #fff; color: #394565; padding: 0; border-radius: 6px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .remove-btn { border-color: #f1cdd3; color: #b13c4e; }
+    .action-icon { width: 14px; height: 14px; fill: currentColor; display: block; }
+
+    .pagination { margin-top: 12px; display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+    .page-info { font-size: 13px; color: #5a677d; }
+    .empty-state { border: 1px dashed #c8d4e8; border-radius: 10px; background: #fff; padding: 24px; text-align: center; color: #5f6f8a; }
+    .hidden { display: none !important; }
+
+    .toolbar { display: grid; grid-template-columns: 260px 1fr; gap: 10px; margin-bottom: 12px; }
+    .table-wrap { background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .reports-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .reports-table th, .reports-table td { padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    .reports-table th { background: #f9fbff; color: #1f2d45; font-weight: 700; }
+    .reports-table tbody tr:last-child td { border-bottom: 0; }
+    .empty-row { color: #5f6f8a; text-align: center; padding: 22px; }
+
+    @media (max-width: 980px) {
+      .reports-title { font-size: 28px; }
+      .control-row, .toolbar { grid-template-columns: 1fr; flex-direction: column; align-items: flex-start; }
+      .table-wrap { overflow-x: auto; }
+      .reports-table { min-width: 760px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo show-fallback">
+          <img id="brandLogoImage" src="assets/logos/brand-logo.png" alt="Uniview Reports Logo" />
+          <span class="brand-fallback">UR</span>
+        </div>
+        <div class="brand-title">AUTOMATION REPORTS</div>
+      </div>
+      <nav class="menu" aria-label="Main Menu">
+        <button id="menuDashboard" onclick="window.location.href='index.html'">▦ Dashboard</button>
+        <button id="menuReports" class="active">📄 Reports</button>
+      </nav>
+    </aside>
+
+    <main class="reports-main">
+      <a class="back-button" href="index.html">← Back to Automation Reports</a>
+      <h1 id="reportsTitle" class="reports-title">Reports</h1>
+
+      <section id="manageView" class="hidden">
+        <section class="panel" aria-label="Automation Controls">
+          <div class="controls">
+            <div class="control-group">
+              <label for="universityInput">University Name</label>
+              <input id="universityInput" class="text-input" type="text" placeholder="Enter university name" />
+            </div>
+            <div class="control-group">
+              <label for="linksInput">Paste Report Links (one per line)</label>
+              <textarea id="linksInput" class="text-area" placeholder="https://example.com/report-1&#10;https://example.com/report-2"></textarea>
+            </div>
+            <div class="control-row">
+              <button id="addLinksBtn" class="add-btn" type="button" disabled>OK</button>
+              <button id="updateBtn" class="update-btn" type="button" disabled>Update</button>
+              <span id="editState" class="edit-state"></span>
+              <span id="totalReportsChip" class="count-chip">Total Reports: 0</span>
+            </div>
+          </div>
+        </section>
+
+        <div id="reportsCardGrid" class="reports-card-grid"></div>
+        <div id="emptyState" class="empty-state">Paste report links to generate Automation report cards.</div>
+        <div class="pagination">
+          <button id="prevPageBtn" class="page-btn" type="button">Previous</button>
+          <span id="pageInfo" class="page-info">Page 1 of 1</span>
+          <button id="nextPageBtn" class="page-btn" type="button">Next</button>
+        </div>
+      </section>
+
+      <section id="recentView" class="hidden">
+        <div class="toolbar">
+          <select id="universityFilter" class="filter-select" aria-label="Filter by university">
+            <option value="all">All Universities</option>
+          </select>
+          <input id="reportSearch" class="search-input" type="text" placeholder="Search reports by title or ID..." />
+        </div>
+
+        <section class="table-wrap" aria-label="Recent Changes">
+          <table class="reports-table">
+            <thead>
+              <tr>
+                <th>Report ID</th>
+                <th>University</th>
+                <th>Report Name</th>
+                <th>Updated</th>
+              </tr>
+            </thead>
+            <tbody id="reportsBody"></tbody>
+          </table>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const DATA_ENDPOINT = "/api/data";
+    let dataCache = null;
+
+    function normalizeData(raw) {
+      const data = raw && typeof raw === "object" ? raw : {};
+      return {
+        universities: Array.isArray(data.universities) ? data.universities : [],
+        nameOverrides: data.nameOverrides && typeof data.nameOverrides === "object" ? data.nameOverrides : {},
+        reportsData: data.reportsData && typeof data.reportsData === "object" ? data.reportsData : {}
+      };
+    }
+
+    async function loadData(force = false) {
+      if (dataCache && !force) {
+        return dataCache;
+      }
+
+      const response = await fetch(`${DATA_ENDPOINT}?t=${Date.now()}`, {
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        throw new Error("Unable to load shared data.");
+      }
+
+      const json = await response.json();
+      dataCache = normalizeData(json);
+      return dataCache;
+    }
+
+    async function saveData(nextData) {
+      dataCache = normalizeData(nextData);
+      const response = await fetch(DATA_ENDPOINT, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(dataCache),
+      });
+      if (!response.ok) {
+        throw new Error("Unable to save shared data.");
+      }
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const universityNameParam = decodeURIComponent(params.get("name") || "University");
+    const universityKeyParam = decodeURIComponent(params.get("key") || "");
+
+    const reportsTitle = document.getElementById("reportsTitle");
+    const brandLogoImage = document.getElementById("brandLogoImage");
+    const menuDashboard = document.getElementById("menuDashboard");
+    const menuReports = document.getElementById("menuReports");
+
+    const manageView = document.getElementById("manageView");
+    const recentView = document.getElementById("recentView");
+
+    const universityInput = document.getElementById("universityInput");
+    const linksInput = document.getElementById("linksInput");
+    const addLinksBtn = document.getElementById("addLinksBtn");
+    const updateBtn = document.getElementById("updateBtn");
+    const editState = document.getElementById("editState");
+    const totalReportsChip = document.getElementById("totalReportsChip");
+    const reportsCardGrid = document.getElementById("reportsCardGrid");
+    const emptyState = document.getElementById("emptyState");
+    const prevPageBtn = document.getElementById("prevPageBtn");
+    const nextPageBtn = document.getElementById("nextPageBtn");
+    const pageInfo = document.getElementById("pageInfo");
+
+    const universityFilter = document.getElementById("universityFilter");
+    const reportSearch = document.getElementById("reportSearch");
+    const reportsBody = document.getElementById("reportsBody");
+
+    const imageExtensions = ["png", "jpg", "jpeg", "webp", "svg"];
+
+    function withCacheBuster(url) {
+      const separator = url.includes("?") ? "&" : "?";
+      return `${url}${separator}v=${Date.now()}`;
+    }
+
+    function initializeBrandLogo() {
+      if (!brandLogoImage) {
+        return;
+      }
+
+      const parentLogo = brandLogoImage.parentElement;
+      const candidates = imageExtensions.map((extension) => `assets/logos/brand-logo.${extension}`);
+      let index = 0;
+
+      const loadCandidate = () => {
+        brandLogoImage.src = withCacheBuster(candidates[index]);
+      };
+
+      brandLogoImage.addEventListener("load", () => {
+        if (parentLogo) {
+          parentLogo.classList.remove("show-fallback");
+        }
+      });
+
+      brandLogoImage.addEventListener("error", () => {
+        index += 1;
+        if (index < candidates.length) {
+          loadCandidate();
+          return;
+        }
+
+        brandLogoImage.remove();
+        if (parentLogo) {
+          parentLogo.classList.add("show-fallback");
+        }
+      });
+
+      loadCandidate();
+    }
+
+    function createUniversityKey(name) {
+      return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+    }
+
+    function getUniversityPrefix(name) {
+      return name.split(" ").filter(Boolean).map((part) => part[0]).join("").slice(0, 2).toUpperCase() || "UR";
+    }
+
+    function getFormattedDate() {
+      const now = new Date();
+      const day = String(now.getDate()).padStart(2, "0");
+      const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][now.getMonth()];
+      const year = now.getFullYear();
+      return `${day} ${month} ${year}`;
+    }
+
+    function getUniversityNameOverrides() {
+      return dataCache ? dataCache.nameOverrides : {};
+    }
+
+    async function saveUniversityNameOverride(key, name) {
+      const data = dataCache || normalizeData({});
+      data.nameOverrides[key] = name;
+      await saveData(data);
+    }
+
+    function getUniversityReportsData() {
+      return dataCache ? dataCache.reportsData : {};
+    }
+
+    async function saveReportsForUniversity(key, reports) {
+      const data = dataCache || normalizeData({});
+      data.reportsData[key] = reports;
+      await saveData(data);
+    }
+
+    function getUniversityDisplayMap() {
+      const dashboardItems = Array.isArray(dataCache?.universities) ? dataCache.universities : [];
+
+      const overrides = getUniversityNameOverrides();
+      const map = {};
+
+      dashboardItems.forEach((item) => {
+        const key = item.key || createUniversityKey(item.baseName || item.name || "University");
+        const baseName = (item.baseName || item.name || "University").trim();
+        map[key] = overrides[key] && overrides[key].trim() ? overrides[key].trim() : (item.name || baseName).trim();
+      });
+
+      return map;
+    }
+
+    function normalizeLinks(text) {
+      const matches = text.match(/https?:\/\/[^\s,]+/g) || [];
+      return matches.map((item) => item.trim());
+    }
+
+    function formatTimestamp(value) {
+      if (!value) {
+        return "-";
+      }
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) {
+        return "-";
+      }
+
+      const day = String(date.getDate()).padStart(2, "0");
+      const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][date.getMonth()];
+      const year = date.getFullYear();
+      const hour = String(date.getHours()).padStart(2, "0");
+      const minute = String(date.getMinutes()).padStart(2, "0");
+      return `${day} ${month} ${year} ${hour}:${minute}`;
+    }
+
+    async function setupManageMode() {
+      const universityKey = universityKeyParam || createUniversityKey(universityNameParam);
+      const overrides = getUniversityNameOverrides();
+      const initialName = overrides[universityKey] || universityNameParam;
+
+      if (menuDashboard) {
+        menuDashboard.classList.add("active");
+      }
+      if (menuReports) {
+        menuReports.classList.remove("active");
+      }
+
+      reportsTitle.textContent = `${initialName} Automation Reports`;
+      manageView.classList.remove("hidden");
+
+      const allReports = [];
+      const saved = getUniversityReportsData()[universityKey];
+      if (Array.isArray(saved)) {
+        saved.forEach((item) => {
+          if (!item || typeof item.url !== "string") {
+            return;
+          }
+          allReports.push({
+            url: item.url,
+            date: item.date || getFormattedDate(),
+            type: "Automation",
+            updatedAt: item.updatedAt || Date.now()
+          });
+        });
+      }
+
+      await saveReportsForUniversity(universityKey, allReports);
+
+      let currentPage = 1;
+      const pageSize = 8;
+      let editingIndex = null;
+
+      universityInput.value = initialName;
+
+      function buildId(index) {
+        const prefix = getUniversityPrefix(universityInput.value.trim() || "University");
+        return `${prefix}-RPT-${String(index + 1).padStart(3, "0")}`;
+      }
+
+      function createReportCard(report, index) {
+        return `
+          <article class="report-card" data-index="${index}">
+            <div class="report-top">
+              <span class="report-id">${buildId(index)}</span>
+              <span class="report-date">${report.date}</span>
+            </div>
+            <p class="report-university">${universityInput.value.trim() || "University"}</p>
+            <p class="report-url"><a href="${report.url}" target="_blank" rel="noopener noreferrer">${report.url}</a></p>
+            <span class="type-pill">Automation</span>
+            <div class="report-actions">
+              <button class="edit-btn" type="button" data-edit-index="${index}" title="Edit" aria-label="Edit report">
+                <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm17.71-10.04a1.003 1.003 0 0 0 0-1.42l-2.5-2.5a1.003 1.003 0 0 0-1.42 0L14.13 5.95l3.75 3.75 2.83-2.49z"/></svg>
+              </button>
+              <button class="remove-btn" type="button" data-remove-index="${index}" title="Delete" aria-label="Delete report">
+                <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l-1 14H7L6 7zm3-3h6l1 2h4v2H4V6h4l1-2z"/></svg>
+              </button>
+            </div>
+          </article>
+        `;
+      }
+
+      function updateButtonsState() {
+        const links = normalizeLinks(linksInput.value);
+        addLinksBtn.disabled = links.length === 0;
+        updateBtn.disabled = editingIndex === null || links.length === 0;
+      }
+
+      function setEditingState(index) {
+        editingIndex = index;
+        if (editingIndex === null) {
+          editState.style.display = "none";
+          editState.textContent = "";
+        } else {
+          editState.style.display = "inline-block";
+          editState.textContent = `Editing ${buildId(editingIndex)}`;
+        }
+        updateButtonsState();
+      }
+
+      function render(pageNumber) {
+        const totalPages = Math.max(1, Math.ceil(allReports.length / pageSize));
+        currentPage = Math.min(Math.max(pageNumber, 1), totalPages);
+
+        const start = (currentPage - 1) * pageSize;
+        const rows = allReports.slice(start, start + pageSize);
+        reportsCardGrid.innerHTML = rows.map((row, index) => createReportCard(row, start + index)).join("");
+
+        totalReportsChip.textContent = `Total Reports: ${allReports.length}`;
+        emptyState.style.display = allReports.length ? "none" : "block";
+        reportsCardGrid.style.display = allReports.length ? "grid" : "none";
+        pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+        prevPageBtn.disabled = currentPage === 1;
+        nextPageBtn.disabled = currentPage === totalPages;
+      }
+
+      async function saveAll() {
+        await saveReportsForUniversity(universityKey, allReports);
+      }
+
+      universityInput.addEventListener("input", async () => {
+        const currentName = universityInput.value.trim() || "University";
+        reportsTitle.textContent = `${currentName} Automation Reports`;
+        await saveUniversityNameOverride(universityKey, currentName);
+        render(currentPage);
+      });
+
+      addLinksBtn.addEventListener("click", async () => {
+        const links = normalizeLinks(linksInput.value);
+        if (!links.length) {
+          window.alert("Please paste at least one valid report link.");
+          return;
+        }
+
+        const date = getFormattedDate();
+        const uniqueNewLinks = links.filter((link) => !allReports.some((item) => item.url === link));
+        uniqueNewLinks.forEach((url) => allReports.push({ url, date, type: "Automation", updatedAt: Date.now() }));
+        await saveAll();
+        linksInput.value = "";
+        setEditingState(null);
+        render(currentPage);
+      });
+
+      updateBtn.addEventListener("click", async () => {
+        if (editingIndex === null) {
+          return;
+        }
+
+        const links = normalizeLinks(linksInput.value);
+        if (!links.length) {
+          return;
+        }
+
+        allReports[editingIndex].url = links[0];
+        allReports[editingIndex].date = getFormattedDate();
+        allReports[editingIndex].updatedAt = Date.now();
+        await saveAll();
+        linksInput.value = "";
+        setEditingState(null);
+        render(currentPage);
+      });
+
+      linksInput.addEventListener("input", updateButtonsState);
+
+      reportsCardGrid.addEventListener("click", async (event) => {
+        const editBtn = event.target.closest("[data-edit-index]");
+        if (editBtn) {
+          const index = Number(editBtn.dataset.editIndex);
+          if (!Number.isNaN(index) && allReports[index]) {
+            linksInput.value = allReports[index].url;
+            setEditingState(index);
+            linksInput.focus();
+          }
+          return;
+        }
+
+        const removeBtn = event.target.closest("[data-remove-index]");
+        if (!removeBtn) {
+          return;
+        }
+
+        const index = Number(removeBtn.dataset.removeIndex);
+        if (Number.isNaN(index)) {
+          return;
+        }
+
+        const ok = window.confirm("Are you sure you want to remove this report link?");
+        if (!ok) {
+          return;
+        }
+
+        allReports.splice(index, 1);
+        await saveAll();
+
+        if (editingIndex !== null) {
+          if (index === editingIndex) {
+            linksInput.value = "";
+            setEditingState(null);
+          } else if (index < editingIndex) {
+            setEditingState(editingIndex - 1);
+          }
+        }
+
+        const totalPagesAfterDelete = Math.max(1, Math.ceil(allReports.length / pageSize));
+        render(Math.min(currentPage, totalPagesAfterDelete));
+      });
+
+      prevPageBtn.addEventListener("click", () => render(currentPage - 1));
+      nextPageBtn.addEventListener("click", () => render(currentPage + 1));
+
+      updateButtonsState();
+      render(1);
+    }
+
+    function setupRecentMode() {
+      reportsTitle.textContent = "Recent Report Changes";
+      recentView.classList.remove("hidden");
+
+      if (menuDashboard) {
+        menuDashboard.classList.remove("active");
+      }
+      if (menuReports) {
+        menuReports.classList.add("active");
+      }
+
+      const universityMap = getUniversityDisplayMap();
+      const reportsData = getUniversityReportsData();
+      const rows = [];
+
+      Object.keys(reportsData).forEach((universityKey) => {
+        const reports = reportsData[universityKey];
+        if (!Array.isArray(reports)) {
+          return;
+        }
+
+        const universityName = universityMap[universityKey] || universityKey.replace(/-/g, " ").toUpperCase();
+        const prefix = getUniversityPrefix(universityName);
+
+        reports.forEach((report, index) => {
+          if (!report || typeof report.url !== "string" || !report.url.trim()) {
+            return;
+          }
+
+          rows.push({
+            universityKey,
+            universityName,
+            reportId: `${prefix}-RPT-${String(index + 1).padStart(3, "0")}`,
+            reportUrl: report.url.trim(),
+            updatedAt: report.updatedAt || Date.now()
+          });
+        });
+      });
+
+      rows.sort((a, b) => b.updatedAt - a.updatedAt);
+      const recentRows = rows.slice(0, 200);
+
+      const allDashboardUniversities = Object.keys(universityMap).map((key) => ({
+        key,
+        name: universityMap[key]
+      }));
+
+      allDashboardUniversities.sort((a, b) => a.name.localeCompare(b.name));
+      allDashboardUniversities.forEach((u) => {
+        const option = document.createElement("option");
+        option.value = u.key;
+        option.textContent = u.name;
+        universityFilter.appendChild(option);
+      });
+
+      function renderRecent() {
+        const selected = universityFilter.value;
+        const query = reportSearch.value.trim().toLowerCase();
+
+        const filtered = recentRows.filter((row) => {
+          const byUniversity = selected === "all" || row.universityKey === selected;
+          const byQuery = !query || row.reportId.toLowerCase().includes(query) || row.reportUrl.toLowerCase().includes(query);
+          return byUniversity && byQuery;
+        });
+
+        if (!filtered.length) {
+          reportsBody.innerHTML = '<tr><td class="empty-row" colspan="4">No recent changes found.</td></tr>';
+          return;
+        }
+
+        reportsBody.innerHTML = filtered.map((row) => `
+          <tr>
+            <td>${row.reportId}</td>
+            <td>${row.universityName}</td>
+            <td><a class="report-link" href="${row.reportUrl}" target="_blank" rel="noopener noreferrer">${row.reportUrl}</a></td>
+            <td>${formatTimestamp(row.updatedAt)}</td>
+          </tr>
+        `).join("");
+      }
+
+      universityFilter.addEventListener("change", renderRecent);
+      reportSearch.addEventListener("input", renderRecent);
+      renderRecent();
+    }
+
+    async function initReports() {
+      try {
+        await loadData();
+      } catch (error) {
+        console.error("Unable to load shared data", error);
+        dataCache = normalizeData({});
+      }
+
+      initializeBrandLogo();
+
+      if (universityKeyParam) {
+        await setupManageMode();
+      } else {
+        setupRecentMode();
+      }
+    }
+
+    initReports();
+  </script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Automationreport Report Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo show-fallback">
+          <img id="brandLogoImage" src="assets/logos/brand-logo.png" alt="Uniview Reports Logo" />
+          <span class="brand-fallback">UR</span>
+        </div>
+        <div class="brand-title">AUTOMATION  REPORTS</div>
+      </div>
+      <nav class="menu" aria-label="Main Menu">
+        <button class="active">▦ Dashboard</button>
+        <button onclick="window.location.href='reports.html'">📄 Reports</button>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <h1 class="title">Automation Report Dashboard</h1>
+        <div class="topbar-actions">
+          <button id="addUniversityBtn" class="add-university-btn" type="button">+ Add University</button>
+        </div>
+      </div>
+
+      <div class="filters">
+        <label class="search-wrap" for="searchInput">
+          <span>🔎</span>
+          <input id="searchInput" type="text" placeholder="Search universities..." />
+        </label>
+
+        <select id="sortSelect" aria-label="Sort universities">
+          <option value="name-asc">Sort by Name A-Z</option>
+          <option value="name-desc">Sort by Name Z-A</option>
+          <option value="reports-desc">Reports High-Low</option>
+          <option value="reports-asc">Reports Low-High</option>
+        </select>
+      </div>
+
+      <section id="cardGrid" class="grid" aria-live="polite"></section>
+    </main>
+  </div>
+
+  <div id="universityModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <h2 id="modalTitle" class="modal-title">Add University</h2>
+      <label class="modal-label" for="universityNameInput">University Name</label>
+      <input id="universityNameInput" class="modal-input" type="text" placeholder="Enter university name" />
+      <div class="modal-actions">
+        <button id="cancelModalBtn" class="modal-cancel" type="button">Cancel</button>
+        <button id="confirmAddUniversityBtn" class="modal-confirm" type="button">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
